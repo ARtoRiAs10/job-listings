@@ -3,7 +3,7 @@
 Detected: **Spring Boot + React job-board app** (MongoDB-backed posts, text search, CRA frontend with json-server-era pages).
 
 ## 🚨 P0 — committed MongoDB credentials (rotation required)
-`application.properties` contained a live Atlas URI `mongodb+srv://gaurav:root@cluster0...` in git. This pass replaced it with `${MONGODB_URI:mongodb://localhost:27017/joblisting}` + `.env.example`, but **the password in git history must be rotated** (Atlas → Database → edit user password) — untracking alone doesn't un-leak it.
+`application.properties` contained a live Atlas URI `mongodb+srv://<user>:<redacted>@cluster0...` in git. This pass replaced it with `${MONGODB_URI:mongodb://localhost:27017/joblisting}` + `.env.example`, but **the password in git history must be rotated** (Atlas → Database → edit user password) — untracking alone doesn't un-leak it.
 
 ## Findings closed
 - **Spring Boot 2.5.7 (EOL) → 3.3.5**: jakarta namespaces, Java 17. Springfox (unmaintained) replaced with springdoc-openapi 2.6 (Swagger UI still at /swagger-ui.html); `@EnableSwagger2`/Docket beans removed.

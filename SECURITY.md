@@ -3,7 +3,7 @@
 Report via GitHub Security Advisories.
 
 ## 🚨 Rotate the MongoDB Atlas password committed in git history
-`application.properties` previously contained `mongodb+srv://gaurav:root@cluster0...`. It is removed from HEAD (env var now, see `.env.example`) but **remains in history — rotate the Atlas DB user password** and consider history cleanup after rotation.
+`application.properties` previously contained `mongodb+srv://<user>:<redacted>@cluster0...`. It is removed from HEAD (env var now, see `.env.example`) but **remains in history — rotate the Atlas DB user password** and consider history cleanup after rotation.
 
 | OWASP 2021 | Control |
 |---|---|
