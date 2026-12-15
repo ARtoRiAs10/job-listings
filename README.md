@@ -1,164 +1,48 @@
- HEAD
-**JobListing Application**
+# joblisting_ — job-board app (Spring Boot 3 + MongoDB + React)
 
-This repository contains a full-stack web application named JobListing, which is designed to allow users to search for job listings based on specific keywords. The backend of the application is built using Java Spring Boot, and the frontend is developed using React.js. The application uses MongoDB Atlas (MongoDB Cloud) as the database, enabling robust and scalable data storage and retrieval.
+Post and search job listings: `POST /post` creates a listing (validated), `GET /allPosts` lists all, `GET /posts/{text}` full-text-searches techs/description/profile (case-insensitive, experience-sorted, top 5), Swagger UI at `/swagger-ui.html`.
 
-**Features**
+> ⚠️ **Security:** an Atlas MongoDB password was once committed in `application.properties`. It's now env-only (`MONGODB_URI`, see `.env.example`) — **rotate that password** (see [SECURITY.md](SECURITY.md)).
 
-Job Listing Management: Create, read.
+## Quick start
+```bash
+docker compose up --build        # mongo + backend :8080 + frontend :3000
+# dev: cd backend && ./mvnw spring-boot:run   (needs Mongo at MONGODB_URI, default localhost:27017)
+#      cd frontend && npm ci && npm start     (REACT_APP_API_URL=http://localhost:8080)
+```
 
-Keyword-Based Search: Users can search for jobs using specific keywords, with advanced search capabilities powered by MongoDB's aggregation pipeline.
-MongoDB Aggregation Pipeline: Apply complex queries to filter job listings based on various criteria such as job title, company, location, and more.
-Responsive Frontend: User-friendly and responsive interface built with React.js.
-Scalable Backend: Spring Boot backend API with RESTful endpoints for managing job listings and user interactions.
+## Tests & benchmarks
+```bash
+cd backend && ./mvnw test        # 6 tests (MockMvc + query builder, no DB needed)
+cd frontend && npm run build
+```
 
-**Technologies Used:**
-1. **Backend:**
+## Benchmark results (measured — [BENCHMARKS.md](BENCHMARKS.md))
+| Gate | Before | After |
+|---|---|---|
+| Backend tests | 1 context smoke (needed live Atlas) | **6 passing, DB-free** |
+| Framework | Spring Boot 2.5.7 EOL + springfox | **Spring Boot 3.3.5 + springdoc** |
+| Search portability | Atlas-only `$search`, hard-coded DB | portable regex query, configurable collection |
 
-    1. Java Spring Boot: For building the RESTful API   and business logic.
-    2. MongoDB Atlas: Cloud-based NoSQL database for   storing job listings and user data.
-    3. Spring Data MongoDB: Integration with MongoDB to  handle data persistence.
-    
-2. **Frontend**:
+## What improved — X improved Y by doing Z
+| X (before) | Improved Y (after) | By doing Z |
+|---|---|---|
+| Live Atlas credentials in git | Env-only config | `${MONGODB_URI:...}` placeholder + rotation notice (SECURITY.md) |
+| EOL Boot 2.5 + unmaintained springfox; `sendRedirect` on HttpServletRequest (won't compile) | Supported stack that builds | Boot 3.3.5/jakarta, springdoc, HttpServletResponse fix |
+| Atlas-only `$search` + hard-coded names | Search works on any Mongo | MongoTemplate regex query, extracted pure `buildQuery()` (tested) |
+| No validation (blank/negative posts saved) | 400 on invalid input | Bean Validation (@NotBlank/@Min/@NotEmpty), MockMvc-tested |
 
-    1. React.js: For building the user interface and managing frontend state.
-    2. Axios: For making HTTP requests from the frontend to the backend API.
-    3. React Router: For handling routing and navigation within the application.
+## Architecture
+```mermaid
+flowchart LR
+  FE["React frontend<br/>REACT_APP_API_URL"] --> BE["Spring Boot API<br/>PostController (validated)"]
+  BE --> REPO["PostRepository / SearchRepositoryImpl<br/>MongoTemplate regex query"]
+  REPO --> MONGO[(MongoDB<br/>JobPost collection)]
+```
 
-**Getting Started**
-**Prerequisites**: 
-To run this project locally, you need to have the following installed:
+## Deployment
+`docker compose up --build` (mongo + backend + frontend nginx) or split: backend jar on any Java host with `MONGODB_URI` set, frontend static build anywhere. Add Spring Security before exposing writes publicly (see SECURITY.md).
 
-Java 17 or later
-
-Node.js (with npm or yarn)
-
-MongoDB Atlas account (or local MongoDB instance)
-
-**Backend Setup**
-1. **Clone the repository**:
-    ```bash
-    git clone https://github.com/your-username/joblisting.git
-    cd joblisting/backend
-    ```
-
-2. **Set up MongoDB Atlas**:
-   - Create a MongoDB Atlas account and set up a cluster.
-   - Update the `application.properties` file with your MongoDB URI:
-   
-    ```properties
-    spring.data.mongodb.uri=mongodb+srv://<username>:<password>@cluster0.mongodb.net/<dbname>?retryWrites=true&w=majority
-    ```
-
-3. **Build and run the Spring Boot application**:
-    ```bash
-    ./mvnw clean install
-    ./mvnw spring-boot:run
-    ```
-
-### Frontend Setup
-1. **Navigate to the frontend directory**:
-    ```bash
-    cd ../joblisting_frontend1
-    ```
-
-2. **Install dependencies**:
-    ```bash
-    npm install
-    ```
-
-3. **Start the React development server**:
-    ```bash
-    npm start
-    ```
-
-Access the application:
-
-The frontend will be available at http://localhost:3000.
-
-MongoDB Aggregation Examples
-
-The application leverages MongoDB's aggregation framework to perform advanced searches. Below are some examples of how aggregation pipelines are used in the application:
-
-Text Search: Search for job listings by matching keywords in job titles or descriptions.
-Filter by Location: Filter jobs based on location.
-
-
-**Contributing**
-
-Contributions are welcome! Please fork this repository and submit a pull request with your changes. Make sure to follow the coding standards and include relevant tests for your contributions.
-
-License
-This project is licensed under the MIT License. See the LICENSE file for more details.
-===========================================================================================================================
-# Getting Started with Create React App
-
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
->>>>>>> joblisting_frontend/main
+## Docs & license
+[AUDIT.md](AUDIT.md) (incl. credential post-mortem) · [BENCHMARKS.md](BENCHMARKS.md) · [SECURITY.md](SECURITY.md) (OWASP + rotation) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
+License: **GPL-3.0-or-later** (see [LICENSE](LICENSE)).
